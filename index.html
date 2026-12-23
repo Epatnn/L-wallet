@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Trust Wallet — Buy & Send crypto</title>
+  <style>
+    :root {
+      --bg: #0b0b12;
+      --surface: #161624;
+      --surface-2: #212136;
+      --text: #f5f6fa;
+      --muted: #9a9cb3;
+      --accent: #4c57ff;
+      --green: #22c55e;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #07070c;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+    .phone {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-height: 720px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; }
+    .dot-avatar {
+      width: 30px; height: 30px; border-radius: 999px;
+      background: linear-gradient(135deg, #ff5ca8, #4c57ff);
+      display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+      background: rgba(76, 87, 255, 0.18); color: #aeb5ff; border: 1px solid rgba(76, 87, 255, 0.35);
+    }
+    .banner {
+      margin: 12px 18px 0;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .hero { text-align: center; padding: 18px 18px 10px; }
+    .balance { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; }
+    .delta { color: var(--green); font-size: 13px; font-weight: 600; margin-top: 4px; }
+    .actions {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      padding: 8px 18px 16px;
+    }
+    .action {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      border-radius: 16px; padding: 12px 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: grid; gap: 4px; place-items: center;
+    }
+    .action.primary { background: var(--accent); border-color: transparent; }
+    .section { padding: 0 18px 18px; display: grid; gap: 8px; }
+    .section-title { font-size: 13px; font-weight: 700; color: var(--muted); }
+    .row-card {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .sub { font-size: 12px; color: var(--muted); }
+    .right { text-align: right; }
+    .tabs {
+      margin-top: auto;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border); background: var(--surface);
+    }
+    .tab { padding: 13px; background: none; border: none; color: var(--muted); font-weight: 600; cursor: pointer; }
+    .tab.active { color: var(--text); }
+    .sheet-backdrop {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: flex-end; z-index: 20;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%; background: var(--surface); border-top-left-radius: 24px; border-top-right-radius: 24px;
+      padding: 20px; display: grid; gap: 10px; border-top: 1px solid var(--border);
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    input, select, button.submit {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    button.submit { background: var(--accent); border: none; font-weight: 700; cursor: pointer; }
+    .toast {
+      position: absolute; top: 68px; left: 18px; right: 18px;
+      padding: 12px 14px; border-radius: 14px; background: #102a1d;
+      border: 1px solid rgba(34, 197, 94, 0.45); color: #bbf7d0;
+      font-size: 13px; font-weight: 600; display: none; z-index: 30;
+    }
+    .toast.show { display: block; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="toast" id="toast"></div>
+
+    <header class="top">
+      <div class="brand">
+        <span class="dot-avatar">M</span>
+        <span>Mock Wallet</span>
+      </div>
+      <span class="pill">MOCK / LOCAL UI</span>
+    </header>
+
+    <div class="banner">Local visual simulation only — buys &amp; transfers update fake balances in localStorage.</div>
+
+    <main id="view-home">
+      <div class="hero">
+        <div class="balance" id="totalUsd">$0.00</div>
+        <div class="delta">▲ Local simulation active</div>
+      </div>
+
+      <div class="actions">
+        <button class="action primary" id="openBuy"><span>+</span><span>Buy</span></button>
+        <button class="action" id="openSend"><span>↗</span><span>Send</span></button>
+        <button class="action" id="openEdit"><span>✎</span><span>Edit</span></button>
+        <button class="action" id="resetBtn"><span>↺</span><span>Reset</span></button>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Tokens</div>
+        <div id="tokenList" style="display:grid;gap:8px;"></div>
+      </div>
+    </main>
+
+    <section id="view-activity" class="section hidden" style="padding-top:16px;">
+      <div class="section-title">Simulated Activity</div>
+      <div id="activityList" style="display:grid;gap:8px;"></div>
+    </section>
+
+    <section id="view-edit" class="section hidden" style="padding-top:16px;">
+      <div class="section-title">Override Visual Balance</div>
+      <select id="editSymbol"></select>
+      <input id="editAmount" type="number" step="any" placeholder="New token balance" />
+      <input id="editPrice" type="number" step="any" placeholder="Mock USD price (optional)" />
+      <button class="submit" id="saveBalance">Save Balance</button>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="home">Home</button>
+      <button class="tab" data-tab="activity">Activity</button>
+      <button class="tab" data-tab="edit">Edit</button>
+    </nav>
+
+    <div class="sheet-backdrop" id="buySheet">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Simulated Buy (Any Coin)</strong>
+          <button class="close-sheet" data-close="buySheet" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;">✕</button>
+        </div>
+        <div class="chips" id="presetChips">
+          <button type="button" class="chip" data-sym="BTC" data-name="Bitcoin (Mock)" data-price="95000">BTC</button>
+          <button type="button" class="chip" data-sym="SOL" data-name="Solana (Mock)" data-price="180">SOL</button>
+          <button type="button" class="chip" data-sym="ETH" data-name="Ethereum (Mock)" data-price="3200">ETH</button>
+          <button type="button" class="chip" data-sym="SUI" data-name="Sui (Mock)" data-price="4.2">SUI</button>
+          <button type="button" class="chip" data-sym="PEPE" data-name="Pepe (Mock)" data-price="0.000018">PEPE</button>
+        </div>
+        <input id="buySymbol" placeholder="Symbol (e.g. BTC, DOGE, BONK)" />
+        <input id="buyName" placeholder="Name (optional, e.g. Dogecoin)" />
+        <input id="buyUsd" type="number" step="any" placeholder="USD amount to spend (e.g. 500)" />
+        <input id="buyPrice" type="number" step="any" placeholder="Mock USD price per coin (e.g. 180)" />
+        <button class="submit" id="confirmBuy">Simulate Buy</button>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop" id="sendSheet">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Simulated Send (No Chain Call)</strong>
+          <button class="close-sheet" data-close="sendSheet" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;">✕</button>
+        </div>
+        <select id="sendSymbol"></select>
+        <input id="sendTo" placeholder="Recipient address (e.g. 0xSIM...99)" />
+        <input id="sendAmount" type="number" step="any" placeholder="Amount to deduct visually" />
+        <button class="submit" id="confirmSend">Simulate Transfer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "trust_larp_sim_v2";
+    const seed = {
+      tokens: [
+        { symbol: "SOL", name: "Solana (Mock)", amount: 25, price: 180 },
+        { symbol: "ETH", name: "Ethereum (Mock)", amount: 4.2, price: 3200 },
+        { symbol: "USDC", name: "USD Coin (Mock)", amount: 1500, price: 1 }
+      ],
+      activity: []
+    };
+
+    let state = load();
+
+    function load() {
+      try {
+        const d = JSON.parse(localStorage.getItem(KEY));
+        return d?.tokens ? d : structuredClone(seed);
+      } catch {
+        return structuredClone(seed);
+      }
+    }
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      render();
+    }
+
+    function fakeHash() {
+      const chars = "0123456789abcdef";
+      let h = "0xsim";
+      for (let i = 0; i < 12; i++) h += chars[Math.floor(Math.random() * chars.length)];
+      return h + "…local";
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function formatQty(n) {
+      const num = Number(n);
+      if (!Number.isFinite(num)) return "0";
+      if (num > 0 && num < 0.01) return num.toLocaleString("en-US", { maximumFractionDigits: 6 });
+      return num.toLocaleString("en-US", { maximumFractionDigits: 4 });
+    }
+
+    function render() {
+      const total = state.tokens.reduce((s, t) => s + t.amount * t.price, 0);
+      document.getElementById("totalUsd").textContent =
+        total.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+
+      document.getElementById("tokenList").innerHTML = state.tokens.map(t => `
+        <div class="row-card">
+          <div>
+            <div style="font-weight:700;">${t.name}</div>
+            <div class="sub">${formatQty(t.amount)} ${t.symbol}</div>
+          </div>
+          <div class="right">
+            <div style="font-weight:700;">${(t.amount * t.price).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 })}</div>
+            <div class="sub">@ $${t.price} mock</div>
+          </div>
+        </div>
+      `).join("");
+
+      const opts = state.tokens.map(t => `<option value="${t.symbol}">${t.symbol}</option>`).join("");
+      for (const id of ["sendSymbol", "editSymbol"]) {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = opts;
+        if (state.tokens.some(t => t.symbol === prev)) el.value = prev;
+      }
+
+      document.getElementById("activityList").innerHTML = state.activity.length
+        ? state.activity.map(a => `
+            <div class="row-card">
+              <div>
+                <div style="font-weight:700;">${a.label}</div>
+                <div class="sub">${a.to} · ${a.hash}</div>
+              </div>
+              <div class="right sub" style="color:var(--green);font-weight:700;">Simulated</div>
+            </div>
+          `).join("")
+        : `<div class="sub">No simulated activity yet.</div>`;
+    }
+
+    function switchTab(name) {
+      for (const id of ["home", "activity", "edit"]) {
+        document.getElementById("view-" + id).classList.toggle("hidden", id !== name);
+      }
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    }
+
+    document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    document.getElementById("openBuy").addEventListener("click", () => document.getElementById("buySheet").classList.add("open"));
+    document.getElementById("openSend").addEventListener("click", () => document.getElementById("sendSheet").classList.add("open"));
+    document.getElementById("openEdit").addEventListener("click", () => switchTab("edit"));
+
+    document.querySelectorAll(".close-sheet").forEach(btn => {
+      btn.addEventListener("click", () => document.getElementById(btn.dataset.close).classList.remove("open"));
+    });
+
+    document.querySelectorAll("#presetChips .chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.getElementById("buySymbol").value = chip.dataset.sym;
+        document.getElementById("buyName").value = chip.dataset.name;
+        document.getElementById("buyPrice").value = chip.dataset.price;
+      });
+    });
+
+    document.getElementById("confirmBuy").addEventListener("click", () => {
+      const sym = (document.getElementById("buySymbol").value || "").trim().toUpperCase();
+      const customName = (document.getElementById("buyName").value || "").trim();
+      const usd = Number(document.getElementById("buyUsd").value);
+      const price = Number(document.getElementById("buyPrice").value);
+      if (!sym || !Number.isFinite(usd) || usd <= 0 || !Number.isFinite(price) || price <= 0) {
+        showToast("Enter symbol, USD amount, and mock price.");
+        return;
+      }
+
+      const qty = usd / price;
+      let tok = state.tokens.find(t => t.symbol === sym);
+      if (tok) {
+        tok.amount += qty;
+        tok.price = price;
+        if (customName) tok.name = customName;
+      } else {
+        tok = { symbol: sym, name: customName || `${sym} (Mock)`, amount: qty, price };
+        state.tokens.push(tok);
+      }
+
+      const hash = fakeHash();
+      state.activity.unshift({
+        label: `Bought ${formatQty(qty)} ${sym} (mock)`,
+        to: `$${usd.toLocaleString()} sim buy`,
+        hash
+      });
+
+      document.getElementById("buySheet").classList.remove("open");
+      document.getElementById("buyUsd").value = "";
+      save();
+      showToast(`Simulated buy: +${formatQty(qty)} ${sym}`);
+    });
+
+    document.getElementById("confirmSend").addEventListener("click", () => {
+      const sym = document.getElementById("sendSymbol").value;
+      const to = (document.getElementById("sendTo").value || "0xSIM...00").trim();
+      const amt = Number(document.getElementById("sendAmount").value);
+      const tok = state.tokens.find(t => t.symbol === sym);
+      if (!tok || !Number.isFinite(amt) || amt <= 0) return;
+
+      tok.amount = Math.max(0, tok.amount - amt);
+      const hash = fakeHash();
+      state.activity.unshift({ label: `Sent ${formatQty(amt)} ${sym} (mock)`, to, hash });
+      document.getElementById("sendSheet").classList.remove("open");
+      document.getElementById("sendAmount").value = "";
+      save();
+      showToast(`Simulated transfer complete · ${hash}`);
+    });
+
+    document.getElementById("saveBalance").addEventListener("click", () => {
+      const sym = document.getElementById("editSymbol").value;
+      const amt = Number(document.getElementById("editAmount").value);
+      const price = Number(document.getElementById("editPrice").value);
+      const tok = state.tokens.find(t => t.symbol === sym);
+      if (!tok || !Number.isFinite(amt) || amt < 0) return;
+      tok.amount = amt;
+      if (Number.isFinite(price) && price > 0) tok.price = price;
+      save();
+      switchTab("home");
+      showToast(`Updated ${sym} visual balance`);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = structuredClone(seed);
+      save();
+      showToast("Reset local mock state");
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+    render();
+  </script>
+</body>
+</html>
